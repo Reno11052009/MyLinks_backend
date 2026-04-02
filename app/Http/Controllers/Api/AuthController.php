@@ -7,7 +7,6 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
@@ -30,13 +29,15 @@ class AuthController extends Controller
             'balance' => 0
         ]);
 
-        // Generate token
         $token = $user->createToken('auth_token')->plainTextToken;
 
         return response()->json([
             'id' => $user->id,
             'username' => $user->username,
             'email' => $user->email,
+            'bio' => $user->bio,
+            'profile_pic' => $user->profile_pic,
+            'balance' => $user->balance,
             'access_token' => $token,
             'token_type' => 'Bearer'
         ], 201);
@@ -52,9 +53,9 @@ class AuthController extends Controller
         $user = User::where('email', $validated['email'])->first();
 
         if (!$user || !Hash::check($validated['password'], $user->password)) {
-            throw ValidationException::withMessages([
-                'email' => ['The provided credentials are incorrect.'],
-            ]);
+            return response()->json([
+                'message' => 'The provided credentials are incorrect.'
+            ], 401);
         }
 
         $token = $user->createToken('auth_token')->plainTextToken;
@@ -63,6 +64,9 @@ class AuthController extends Controller
             'id' => $user->id,
             'username' => $user->username,
             'email' => $user->email,
+            'bio' => $user->bio,
+            'profile_pic' => $user->profile_pic,
+            'balance' => $user->balance,
             'access_token' => $token,
             'token_type' => 'Bearer'
         ]);
@@ -70,7 +74,18 @@ class AuthController extends Controller
 
     public function getProfile(Request $request)
     {
-        return response()->json($request->user());
+        $user = $request->user();
+
+        return response()->json([
+            'id' => $user->id,
+            'username' => $user->username,
+            'email' => $user->email,
+            'bio' => $user->bio,
+            'profile_pic' => $user->profile_pic,
+            'balance' => $user->balance,
+            'created_at' => $user->created_at,
+            'updated_at' => $user->updated_at
+        ]);
     }
 
     public function updateProfile(Request $request)
@@ -85,13 +100,24 @@ class AuthController extends Controller
 
         $user->update($validated);
 
-        return response()->json($user);
+        return response()->json([
+            'id' => $user->id,
+            'username' => $user->username,
+            'email' => $user->email,
+            'bio' => $user->bio,
+            'profile_pic' => $user->profile_pic,
+            'balance' => $user->balance,
+            'created_at' => $user->created_at,
+            'updated_at' => $user->updated_at
+        ]);
     }
 
     public function logout(Request $request)
     {
         $request->user()->currentAccessToken()->delete();
 
-        return response()->json(['message' => 'Logged out successfully']);
+        return response()->json([
+            'message' => 'Logged out successfully'
+        ]);
     }
 }
